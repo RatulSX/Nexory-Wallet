@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexory Wallet</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0f172a; 
+            --accent-color: #2563eb;  
+            --success-green: #10b981;
+            --danger-red: #dc2626;
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-color); overscroll-behavior: none; color: var(--text-main); }
+        
+        /* Header */
+        .header {
+            background: var(--primary-color);
+            padding: 50px 20px 35px; color: white; border-bottom-left-radius: 25px;
+            border-bottom-right-radius: 25px; text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .user-profile { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .avatar-box { width: 42px; height: 42px; background: rgba(255,255,255,0.1); border-radius: 50%; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.3); cursor: pointer; }
+        .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .balance-card { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(8px); padding: 18px; border-radius: 18px; margin-top: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); }
+        .balance-amount { font-size: 26px; font-weight: 700; margin-top: 5px; letter-spacing: 0.5px; }
+
+        /* Modern Grid */
+        .content { padding-bottom: 110px; }
+        .section-label { padding: 25px 25px 12px; font-size: 13px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 15px; }
+        .service-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; text-align: center; margin-bottom: 15px; }
+        .icon-wrapper { width: 62px; height: 62px; background: var(--card-bg); border-radius: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 8px; color: var(--accent-color); font-size: 20px; }
+        .service-item span { font-size: 11px; font-weight: 600; color: var(--text-main); line-height: 1.2; }
+
+        /* Full Pages */
+        .full-page { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 2000; display: none; flex-direction: column; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .page-header { background: var(--primary-color); padding: 50px 20px 20px; color: white; display: flex; align-items: center; gap: 15px; font-weight: 600; }
+        .page-content { padding: 20px; flex: 1; overflow-y: auto; }
+        
+        .search-bar { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid #e2e8f0; margin-bottom: 15px; outline: none; background: white; font-size: 15px; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #fff; border-radius: 16px; margin-bottom: 12px; border: 1px solid #edf2f7; }
+        
+        .confirm-btn { width: 100%; padding: 18px; background: var(--accent-color); color: white; border: none; border-radius: 16px; font-weight: 700; cursor: pointer; font-size: 16px; }
+
+        /* Receipt Update */
+        #success-screen { justify-content: center; align-items: center; background: #f8fafc; padding: 20px; }
+        .receipt-box { width: 100%; max-width: 400px; background: #fff; border-radius: 28px; padding: 35px 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border: 1px solid #f1f5f9; }
+        .receipt-row { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 14px; color: var(--text-muted); }
+        .receipt-row span:last-child { color: var(--text-main); font-weight: 600; }
+        .receipt-row.total { border-top: 1px dashed #e2e8f0; padding-top: 15px; margin-top: 5px; font-size: 18px; color: var(--accent-color); font-weight: 800; }
+
+        /* Bottom Nav */
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 85px; background: white; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #e2e8f0; z-index: 999; padding-bottom: 20px; }
+        .nav-link { display: flex; flex-direction: column; align-items: center; color: #94a3b8; font-size: 10px; cursor: pointer; gap: 5px; }
+        .nav-link.active { color: var(--accent-color); }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div class="header">
+        <div class="user-profile">
+            <div class="brand-name" style="font-weight: 900; letter-spacing: 1.5px;">NEXORY</div>
+            <div class="avatar-box" onclick="openProfile()">
+                <img id="header-pic" src="https://via.placeholder.com/150" alt="Profile">
+            </div>
+        </div>
+        <div class="balance-card" onclick="toggleBalance()">
+            <p id="label" style="font-size: 11px; opacity: 0.7; font-weight: 500;">AVAILABLE BALANCE</p>
+            <p class="balance-amount" id="main-balance-text">৳ ••••••</p>
+        </div>
+    </div>
+
+    <div class="content">
+        <p class="section-label">Quick Actions</p>
+        <div class="services-grid">
+            <div class="service-item" onclick="openAction('Send Money', 'Number')"><div class="icon-wrapper"><i class="fa fa-paper-plane"></i></div><span>Send</span></div>
+            <div class="service-item" onclick="openAction('Cash Out', 'Agent No')"><div class="icon-wrapper"><i class="fa fa-wallet"></i></div><span>Cash Out</span></div>
+            <div class="service-item" onclick="openAction('Mobile Recharge', 'Mobile No')"><div class="icon-wrapper"><i class="fa fa-mobile-screen"></i></div><span>Recharge</span></div>
+            <div class="service-item" onclick="openAction('Add Money', 'Account/Card')"><div class="icon-wrapper"><i class="fa fa-plus-circle"></i></div><span>Add Money</span></div>
+            <div class="service-item" onclick="openAction('Transfer', 'Bank Acc')"><div class="icon-wrapper"><i class="fa fa-exchange-alt"></i></div><span>Transfer</span></div>
+            <div class="service-item" onclick="openAction('Insurance', 'Policy ID')"><div class="icon-wrapper"><i class="fa fa-shield-heart"></i></div><span>Insurance</span></div>
+            <div class="service-item" onclick="openAction('Toll Pay', 'Vehicle No')"><div class="icon-wrapper"><i class="fa fa-road"></i></div><span>Toll Pay</span></div>
+            <div class="service-item" onclick="openAction('Metro Rail', 'MRT Card')"><div class="icon-wrapper"><i class="fa fa-train-subway"></i></div><span>Metro Rail</span></div>
+        </div>
+
+        <p class="section-label">Bills & Payments</p>
+        <div class="services-grid">
+            <div class="service-item" onclick="openAction('Merchant Pay', 'Merchant ID')"><div class="icon-wrapper"><i class="fa fa-shopping-cart"></i></div><span>Merchant</span></div>
+            <div class="service-item" onclick="openAction('Utility Bill', 'Bill ID')"><div class="icon-wrapper"><i class="fa fa-lightbulb"></i></div><span>Utility</span></div>
+            <div class="service-item" onclick="openAction('Education', 'Student ID')"><div class="icon-wrapper"><i class="fa fa-graduation-cap"></i></div><span>Education</span></div>
+            <div class="service-item" onclick="openAction('EMI Payment', 'Loan Acc')"><div class="icon-wrapper"><i class="fa fa-calendar-check"></i></div><span>EMI Pay</span></div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <div class="nav-link active" onclick="location.reload()"><i class="fa fa-home-alt"></i><span>Home</span></div>
+        <div class="nav-link" onclick="openFriends()"><i class="fa fa-user-friends"></i><span>Friends</span></div>
+        <div class="nav-link"><i class="fa fa-qrcode" style="font-size: 32px; color: var(--accent-color);"></i><span>Scan</span></div>
+        <div class="nav-link" onclick="openHistory()"><i class="fa fa-history"></i><span>History</span></div>
+        <div class="nav-link" onclick="openProfile()"><i class="fa fa-user-circle"></i><span>Account</span></div>
+    </nav>
+</div>
+
+<div id="friends-page" class="full-page">
+    <div class="page-header"><i class="fa fa-arrow-left" onclick="closePage('friends-page')"></i><span>Manage Friends</span></div>
+    <div class="page-content">
+        <div style="background: white; padding: 20px; border-radius: 20px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
+            <input type="text" id="f-name" placeholder="Contact Name" class="search-bar" style="background:#f8fafc;">
+            <input type="text" id="f-phone" placeholder="Phone Number" class="search-bar" style="background:#f8fafc; margin-bottom:12px;">
+            <button class="confirm-btn" onclick="saveFriend()">+ Add Contact</button>
+        </div>
+        <input type="text" id="f-search" oninput="renderFriends()" placeholder="🔍 Search contacts..." class="search-bar">
+        <div id="friends-list"></div>
+    </div>
+</div>
+
+<div id="history-page" class="full-page">
+    <div class="page-header"><i class="fa fa-arrow-left" onclick="closePage('history-page')"></i><span>Transaction Logs</span></div>
+    <div class="page-content">
+        <input type="text" id="h-search" oninput="renderHistory()" placeholder="🔍 Search transactions..." class="search-bar">
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<div id="action-page" class="full-page">
+    <div class="page-header"><i class="fa fa-arrow-left" onclick="closePage('action-page')"></i><span id="action-title">Action</span></div>
+    <div class="page-content">
+        <div style="margin-bottom:18px;"><label style="font-size:12px; color:var(--text-muted); font-weight:700; margin-left:5px;" id="input-label">DETAILS</label><input type="text" id="target-id" class="search-bar" style="margin-top:8px;"></div>
+        <div style="margin-bottom:18px;"><label style="font-size:12px; color:var(--text-muted); font-weight:700; margin-left:5px;">AMOUNT (৳)</label><input type="number" id="target-amount" oninput="calcFee()" class="search-bar" style="margin-top:8px; font-weight:bold; font-size:18px;"></div>
+        <div style="background:white; padding:15px; border-radius:15px; display:flex; justify-content:space-between; margin-bottom:25px; border: 1px solid #e2e8f0;"><span>Fee/Charge:</span><span id="live-fee" style="font-weight:700; color:var(--danger-red);">৳ 0.00</span></div>
+        <button class="confirm-btn" onclick="handleTransaction()">Confirm Transaction</button>
+    </div>
+</div>
+
+<div id="success-screen" class="full-page">
+    <div class="receipt-box">
+        <div style="text-align:center; margin-bottom:25px;">
+            <p id="r-type-top" style="font-weight: 800; font-size: 16px; color: var(--accent-color); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">SERVICE TYPE</p>
+            <div style="width:65px; height:65px; background:var(--success-green); color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px; margin:0 auto 12px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);"><i class="fa fa-check"></i></div>
+            <h3 style="font-size:22px;">Successful!</h3>
+        </div>
+        <div class="receipt-row"><span>Recipient</span><span id="r-name">--</span></div>
+        <div class="receipt-row"><span>Number/ID</span><span id="r-id">--</span></div>
+        <div class="receipt-row"><span>Amount</span><span id="r-amt">--</span></div>
+        <div class="receipt-row"><span>Charge</span><span id="r-fee">--</span></div>
+        <div class="receipt-row"><span>TXNID</span><span id="r-txn" style="font-family: monospace;">--</span></div>
+        <div class="receipt-row"><span>Time</span><span id="r-time">--</span></div>
+        <div class="receipt-row total"><span>Total Paid</span><span id="r-total">--</span></div>
+        <button class="confirm-btn" style="margin-top:25px;" onclick="location.reload()">Return Home</button>
+    </div>
+</div>
+
+<div id="profile-page" class="full-page">
+    <div class="page-header"><i class="fa fa-arrow-left" onclick="closePage('profile-page')"></i><span>Account Settings</span></div>
+    <div class="page-content" style="text-align:center;">
+        <div style="width:110px; height:110px; border-radius:50%; margin:30px auto 15px; border:4px solid var(--accent-color); overflow:hidden; cursor:pointer;" onclick="document.getElementById('file-input').click()"><img id="profile-pic" src="https://via.placeholder.com/150" style="width:100%; height:100%; object-fit:cover;"></div>
+        <input type="file" id="file-input" style="display:none;" onchange="uploadPhoto(event)">
+        
+        <div style="margin-bottom: 5px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+            <h2 id="display-name" style="font-weight: 800; border-bottom: 1px dashed transparent;">Ratul Zzz</h2>
+            <i class="fa fa-edit" style="color: var(--accent-color); cursor: pointer;" onclick="editName()"></i>
+        </div>
+        
+        <p style="color:var(--text-muted); font-weight:500;">+880 1950 969829</p>
+        <button class="confirm-btn" onclick="resetApp()" style="background:var(--danger-red); margin-top:60px; box-shadow:none;">Clear All Data</button>
+    </div>
+</div>
+
+<script>
+    let isVisible = false;
+    let friends = JSON.parse(localStorage.getItem('nexory_friends')) || [];
+    let logs = JSON.parse(localStorage.getItem('nexory_history')) || [];
+    let currentBalance = parseFloat(localStorage.getItem('nexory_balance')) || 45280.50;
+    let userName = localStorage.getItem('nexory_username') || "Ratul Zzz";
+
+    window.onload = () => {
+        const pic = localStorage.getItem('profile_pic');
+        if(pic) { document.getElementById('header-pic').src = pic; document.getElementById('profile-pic').src = pic; }
+        document.getElementById('display-name').innerText = userName;
+        updateBalanceUI();
+    };
+
+    function editName() {
+        const newName = prompt("Enter your account name:", userName);
+        if(newName && newName.trim() !== "") {
+            userName = newName;
+            localStorage.setItem('nexory_username', userName);
+            document.getElementById('display-name').innerText = userName;
+        }
+    }
+
+    function updateBalanceUI() {
+        document.getElementById('main-balance-text').innerText = isVisible ? "৳ " + currentBalance.toLocaleString(undefined, {minimumFractionDigits: 2}) : "৳ ••••••";
+    }
+    function toggleBalance() { isVisible = !isVisible; updateBalanceUI(); }
+
+    function saveFriend() {
+        const n = document.getElementById('f-name').value, p = document.getElementById('f-phone').value;
+        if(n && p) { friends.push({name:n, phone:p}); localStorage.setItem('nexory_friends', JSON.stringify(friends)); renderFriends(); }
+    }
+
+    function renderFriends() {
+        const q = document.getElementById('f-search').value.toLowerCase();
+        document.getElementById('friends-list').innerHTML = friends.filter(f => f.name.toLowerCase().includes(q) || f.phone.includes(q)).map((f, i) => `
+            <div class="list-item"><div><b>${f.name}</b><p style="font-size:12px; color:var(--text-muted);">${f.phone}</p></div>
+            <div style="display:flex; gap:20px;"><i class="fa fa-paper-plane" style="color:var(--accent-color);" onclick="quickPay('${f.phone}')"></i>
+            <i class="fa fa-trash-alt" style="color:#cbd5e1;" onclick="deleteFriend(${i})"></i></div></div>
+        `).join('') || "<p style='text-align:center; padding:30px; color:#94a3b8;'>No contacts found</p>";
+    }
+
+    function quickPay(num) { closePage('friends-page'); openAction('Send Money', 'Number'); document.getElementById('target-id').value = num; }
+    function deleteFriend(i) { friends.splice(i, 1); localStorage.setItem('nexory_friends', JSON.stringify(friends)); renderFriends(); }
+
+    function calcFee() {
+        const t = document.getElementById('action-title').innerText, a = parseFloat(document.getElementById('target-amount').value || 0);
+        let f = (['Add Money', 'Education', 'Utility Bill'].includes(t)) ? 0 : (a * 0.0185);
+        document.getElementById('live-fee').innerText = "৳ " + f.toFixed(2);
+        return f;
+    }
+
+    function handleTransaction() {
+        const t = document.getElementById('action-title').innerText, a = parseFloat(document.getElementById('target-amount').value || 0), f = calcFee(), tot = a + f;
+        if(a <= 0) return;
+        const txid = "NX" + Math.floor(10000000 + Math.random() * 90000000);
+        if(t === 'Add Money') { currentBalance += a; addLog(t, a, 'plus', txid); }
+        else { if(tot > currentBalance) return alert("Insufficient balance"); currentBalance -= tot; addLog(t, tot, 'minus', txid); }
+        showReceipt(a, f, tot, txid, t);
+    }
+
+    function addLog(type, amt, style, txid) {
+        logs.unshift({type, amt, style, txid, date: new Date().toLocaleString()});
+        localStorage.setItem('nexory_history', JSON.stringify(logs));
+        localStorage.setItem('nexory_balance', currentBalance);
+    }
+
+    function renderHistory() {
+        const q = document.getElementById('h-search').value.toLowerCase();
+        document.getElementById('history-list').innerHTML = logs.filter(l => l.type.toLowerCase().includes(q) || l.txid.includes(q)).map(h => `
+            <div class="list-item"><div><b>${h.type}</b><p style="font-size:10px; color:var(--text-muted);">${h.txid} • ${h.date}</p></div>
+            <div style="font-weight:700; color:${h.style === 'plus' ? 'var(--success-green)' : 'var(--danger-red)'}">${h.style === 'plus' ? '+' : '-'} ৳ ${h.amt.toFixed(2)}</div></div>
+        `).join('') || "<p style='text-align:center; padding-top:50px; color:#94a3b8;'>No history found</p>";
+    }
+
+    function showReceipt(a, f, tot, txid, type) {
+        const target = document.getElementById('target-id').value;
+        const friend = friends.find(fr => fr.phone === target);
+        document.getElementById('r-type-top').innerText = type; // Service type now at top
+        document.getElementById('r-name').innerText = friend ? friend.name : (type === "Add Money" ? "Self Wallet" : "Nexory User");
+        document.getElementById('r-id').innerText = target || "N/A";
+        document.getElementById('r-amt').innerText = "৳ " + a.toFixed(2);
+        document.getElementById('r-fee').innerText = (type === "Add Money") ? "৳ 0.00" : "+ ৳ " + f.toFixed(2);
+        document.getElementById('r-txn').innerText = txid;
+        document.getElementById('r-time').innerText = new Date().toLocaleTimeString();
+        document.getElementById('r-total').innerText = "৳ " + tot.toFixed(2);
+        document.getElementById('success-screen').style.display = 'flex';
+    }
+
+    function openAction(t, l) { document.getElementById('action-page').style.display = 'flex'; document.getElementById('action-title').innerText = t; document.getElementById('input-label').innerText = l.toUpperCase(); document.getElementById('target-id').value=''; document.getElementById('target-amount').value=''; document.getElementById('live-fee').innerText='৳ 0.00'; }
+    function openFriends() { document.getElementById('friends-page').style.display = 'flex'; renderFriends(); }
+    function openHistory() { document.getElementById('history-page').style.display = 'flex'; renderHistory(); }
+    function openProfile() { document.getElementById('profile-page').style.display = 'flex'; }
+    function closePage(id) { document.getElementById(id).style.display = 'none'; }
+    function uploadPhoto(e) { const r = new FileReader(); r.onload = () => { localStorage.setItem('profile_pic', r.result); location.reload(); }; r.readAsDataURL(e.target.files[0]); }
+    function resetApp() { if(confirm("Clear all data?")) { localStorage.clear(); location.reload(); } }
+</script>
+</body>
+</html>
